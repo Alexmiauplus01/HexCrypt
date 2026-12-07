@@ -49,6 +49,7 @@ function feedbackUrl() {
 }
 function openFeedback() {
   track('opinion/abierta');
+  if (G.cfg && !G.cfg.fbDone) { G.cfg.fbDone = true; G.fbAsk = false; saveCfg(); }
   if (document.exitPointerLock) document.exitPointerLock();
   mouse.fire = false;
   const url = feedbackUrl();

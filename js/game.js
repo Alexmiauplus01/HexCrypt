@@ -350,6 +350,12 @@ function leaveDungeon() {
   saveMeta(); clearSave();
   G.final = { name: G.dg.name, loot: G.loot, bank: G.bank, n: G.dg.n, lvl: G.p.lvl, kills: G.kills, time: fmtTime(G.totalTime) };
   G.state = 'escaped'; Sfx.play('portal');
+  fbAskCheck();
+}
+// invitación a dar opinión en la pantalla final: solo las dos primeras veces y nunca después de haberla dado
+function fbAskCheck() {
+  const o = G.cfg; G.fbAsk = !o.fbDone && (o.fbShown || 0) < 2;
+  if (G.fbAsk) { o.fbShown = (o.fbShown || 0) + 1; saveCfg(); }
 }
 function nextDungeon(nightmare) {
   const p = G.p, n = G.dg.n + 1;
@@ -493,6 +499,7 @@ function hurtPlayer(d, sx, sy) {
   if (d < 0.5) { p.inv = 0.3; return; }
   p.hp -= Math.max(1, Math.round(d)); p.inv = 0.45; G.hurtFx = 1; G.shake = Math.max(G.shake, 0.3);
   Sfx.play('hurt'); if (typeof padRumble === 'function') padRumble(0.7, 160);
+  if (typeof tipEvent === 'function') tipEvent('hurt');
   equipOnHurt(d, sx, sy);
   // indicador de dirección del daño junto a la mirilla (ángulo respecto a donde miras)
   if (sx !== undefined && Math.hypot(sx - p.x, sy - p.y) > 0.05) (G.hitDirs || (G.hitDirs = [])).push({ a: Math.atan2(sy - p.y, sx - p.x) - p.a, t: 1 });
@@ -515,6 +522,7 @@ function die() {
   }
   G.state = 'dead';
   Sfx.play('die'); Sfx.stopMusic();
+  fbAskCheck();
   if (document.exitPointerLock) document.exitPointerLock();
   track('muerte/mazmorra-' + G.dg.n); { const b = Math.floor(G.p.lvl / 10) * 10; track('muerte/nivel-' + (b ? b + '-' + (b + 9) : '1-9')); }
   const m = G.meta; m.deaths++; saveMeta();
@@ -1224,6 +1232,7 @@ function update(dt) {
   updateAllies(dt); updateTraps(dt); updateZones(dt); updateTimers(dt); updateAutoSkills();
   updatePickups(dt);
   labUpdate(); chainUpdate(); // tablilla del laberinto y balanza
+  if (typeof updateTips === 'function') updateTips(dt); // pistas de primeros pasos (solo mazmorra 1)
   updateParts(dt);
   updateVfx(dt);
   G.shake = Math.max(0, G.shake - dt * 1.6);
@@ -1299,8 +1308,10 @@ function buildItems() {
     const d = e.def, fr = SPR[d.spr];
     if (e.phased && ((tm * 14) | 0) & 1) continue; // intangible: parpadea
     const f = d.worm ? (e.openT > 0 ? 1 : 0) : d.fly ? ((tm * 8 + e.wob) | 0) & 1 : ((e.walk * 1.6) | 0) & 1;
-    const s = fr[f];
-    const eh = d.h * (e.big || 1);
+    // pose de ataque (si el enemigo la tiene): justo antes del golpe o del disparo y un instante después
+    const atkS = SPR[d.spr + 'Atk'], posing = atkS && !d.worm && !(e.stun > 0) && (e.poseT > 0 || e.windup);
+    const s = posing ? atkS : fr[f];
+    const eh = d.h * (e.big || 1) * (posing ? atkS.k : 1);
     const ez = d.z + (d.fly ? Math.sin(e.wob * 0.7) * 0.07 : 0);
     items.push({ x: e.x, y: e.y, spr: s, flash: e.flash > 0, h: eh, w: eh * s.w / s.h, z: ez, tint: statusTint(e, tm) });
     statusIcons(e, ez + eh, tm, items);
@@ -1517,7 +1528,7 @@ function handleClick(x, y, button = 0) {
       break;
     }
     case 'options': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) optAction(h.id); else G.state = 'title'; break; }
-    case 'dead': if (e.button === 0) startRun(); break;
+    case 'dead': if (e.button === 0) { const h = ui.hot.find(h => h.id === 'fb' && ui.hit(h.x, h.y, h.w, h.h)); if (h) openFeedback(); else startRun(); } break;
     case 'mode': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) chooseMode(h.id); break; }
     case 'classselect': case 'evolve': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) pickChoice(h.id); break; }
     case 'paused': {
@@ -1540,7 +1551,7 @@ function handleClick(x, y, button = 0) {
     case 'note': closeNote(); break;
     case 'tmenu': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) tmenuChoose(h.id); break; }
     case 'exitask': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) { if (h.id === 0) leaveDungeon(); else stayInDungeon(); } break; }
-    case 'escaped': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) { if (h.id === 0) nextDungeon(); else if (h.id === 1) nextDungeon(true); else retire(); } break; }
+    case 'escaped': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h && h.id === 'fb') openFeedback(); else if (h) { if (h.id === 0) nextDungeon(); else if (h.id === 1) nextDungeon(true); else retire(); } break; }
     case 'pact': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) choosePact(h.id); break; }
     case 'levelup': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) chooseUpgrade(h.id); break; }
     case 'learn': { const h = ui.hot.find(h => ui.hit(h.x, h.y, h.w, h.h)); if (h) resolveLearn(h.id); break; }
@@ -1618,7 +1629,8 @@ function optAction(id) {
   if (id === 'autoatk') o.autoAtk = !o.autoAtk;
   if (id === 'ambient') o.ambient = o.ambient === false;
   if (id === 'music') o.music = !o.music;
-  if (id === 'quality') o.fast = !o.fast;
+  // calidad: ALTA -> RÁPIDA (media resolución horizontal) -> BAJA (además, muchas menos partículas) -> ALTA
+  if (id === 'quality') { if (o.low) { o.low = false; o.fast = false; } else if (o.fast) o.low = true; else o.fast = true; }
   if (id === 'shake') o.noShake = !o.noShake;
   if (id === 'flash') o.noFlash = !o.noFlash;
   if (id === 'rumble') o.noRumble = !o.noRumble;

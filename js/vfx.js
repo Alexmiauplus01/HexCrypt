@@ -30,7 +30,15 @@ const rgbOf = (c) => [c & 255, (c >> 8) & 255, (c >> 16) & 255];
 // ---------------------------------------------------------------- Sistema de partículas del mundo
 // o: x,y,z, vx,vy,vz, life, ramp, s0,s1 (tamaño en el mundo), grav, drag, add, shape ('px'|'disc'|'cross'),
 //    maxPx (tamaño máximo en pantalla), alpha, curve (avance por la rampa), off (paso inicial), delay
+// Calidad BAJA (G.cfg.low): solo se crea una de cada cuatro partículas (las grandes, una de cada dos, algo más grandes
+// para que el efecto siga viéndose) y nunca más de 300 a la vez
+function lowFx() { return !!(G.cfg && G.cfg.low); }
 function vp(o) {
+  if (lowFx()) {
+    const big = (o.maxPx || 4) >= 20;
+    if (G.vfx.length > 300 || Math.random() > (big ? 0.5 : 0.25)) return;
+    if (big) { o = Object.assign({}, o); if (o.s0 !== undefined) o.s0 *= 1.2; if (o.s1 !== undefined) o.s1 *= 1.2; }
+  }
   if (G.vfx.length > 1400) return;
   const s0 = o.s0 !== undefined ? o.s0 : 0.05;
   G.vfx.push({
@@ -342,13 +350,14 @@ function vfxSlashArc(x, y, a, arc, r, rampName = 'steel', dir = 1) {
 // Curación: cruces verdes que suben desde abajo
 function vfxHeal(n = 10, rampName = 'heal') {
   const R = VR[rampName];
+  if (lowFx()) n = Math.ceil(n / 3);
   for (let i = 0; i < n; i++) G.sfx.push({ x: rand(VW * 0.12, VW * 0.88), y: VH + rand(0, 40), vx: rand(-6, 6), vy: -rand(50, 110), life: rand(0.8, 1.4), max: 1.2, ramp: R.slice(0, 5), size: randi(3, 6), shape: 'cross', delay: rand(0, 0.35) });
 }
 // Mejora: aura en los bordes y estelas que suben por los lados
 function vfxPowerUp(rampName) {
   const R = VR[rampName] || VR.cyan;
   G.aura = { t: 0.7, max: 0.7, ramp: R };
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0, n = lowFx() ? 8 : 26; i < n; i++) {
     const left = i % 2 === 0, x = left ? rand(0, VW * 0.18) : rand(VW * 0.82, VW);
     G.sfx.push({ x, y: VH + rand(0, 30), vx: 0, vy: -rand(160, 280), life: rand(0.4, 0.8), max: 0.6, ramp: R.slice(0, 5), size: randi(6, 14), shape: 'streak', delay: rand(0, 0.25) });
   }

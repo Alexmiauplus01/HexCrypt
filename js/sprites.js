@@ -526,6 +526,10 @@ function loadAssets() {
       if (!s || d.boss || id === 'ghost') continue;
       const t = trimSprite(s); // sin márgenes vacíos: la altura h del enemigo es la del dibujo
       SPR[d.spr] = id === 'worm' && SPR.enemy_worm_open ? trimPair(s, SPR.enemy_worm_open) : [t, bobSprite(t, -1)]; // el gusano: cerrado y abierto con el mismo marco
+      // pose de ataque (assets/pixellab/enemy_<id>_atk.png, mismo lienzo y escala que el normal): k = su altura respecto
+      // a la normal, para que al cambiar de pose el personaje no encoja ni crezca
+      const atk = SPR['enemy_' + id + '_atk'];
+      if (atk && atk.px) { const ta = trimSprite(atk); ta.k = Math.max(0.8, Math.min(1.4, ta.h / t.h)); SPR[d.spr + 'Atk'] = ta; }
     }
     // murciélago vampiro y espectro maligno: si no tienen sprite propio, se tiñen a partir del nuevo
     if (SPR.enemy_bat && !SPR.enemy_vampbat) SPR.vampbat = SPR.bat.map(s => tintSprite(s, [1.5, 0.45, 0.5], false));

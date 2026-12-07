@@ -232,7 +232,7 @@ function specialAI(e, d, dt, dx, dy, dist) {
       } else { // ráfaga de su hechizo
         const a0 = Math.atan2(dy, dx), pr = d.ranged ? d.ranged : { dmg: 10, proj: 'orbPurple' };
         for (let k = -2; k <= 2; k++) enemyShot(e.x, e.y, a0 + k * 0.16, 7, pr.dmg * 1.1, pr.proj, 0.5);
-        Sfx.play('enemyShoot');
+        Sfx.play('enemyShoot'); e.poseT = 0.3;
       }
     }
     // tus mejoras pasivas también las tiene él
@@ -356,7 +356,7 @@ function updateEnemies(dt) {
   for (const e of en) {
     if (e.dead) continue;
     const d = e.def;
-    e.flash -= dt; e.slow -= dt; if (e.slowZ > 0) e.slowZ -= dt; e.atk -= dt; e.bladeCd -= dt; e.wob += dt * 6; if (e.mark > 0) e.mark -= dt; if (e.ward > 0) e.ward -= dt;
+    e.flash -= dt; e.slow -= dt; if (e.slowZ > 0) e.slowZ -= dt; e.atk -= dt; if (e.poseT > 0) e.poseT -= dt; e.bladeCd -= dt; e.wob += dt * 6; if (e.mark > 0) e.mark -= dt; if (e.ward > 0) e.ward -= dt;
     e.losT -= dt;
     if (e.burn > 0) { e.burn -= dt; dot(e, (e.burnDps || 6) * dt); if (Math.random() < dt * 16) vfxBurn(e); }
     if (e.poison > 0) { e.poison -= dt; dot(e, (e.poisDps || 4) * dt); if (Math.random() < dt * 6) vfxPoisoned(e); }
@@ -420,6 +420,8 @@ function updateEnemies(dt) {
     e.walk += Math.hypot(e.x - ox, e.y - oy);
     e.kx *= Math.max(0, 1 - dt * 7); e.ky *= Math.max(0, 1 - dt * 7);
 
+    // a punto de golpear o de disparar: se muestra su pose de ataque (solo visual, no cambia los tiempos)
+    e.windup = !ally && !hidden && ((d.dmg > 0 && e.atk < 0.15 && dist < (d.stop || d.r) * (e.big || 1) + 0.5) || (d.ranged && e.shoot < 0.3 && e.los && dist < 14));
     // ataque cuerpo a cuerpo
     if (d.dmg > 0 && !stunned && e.atk <= 0 && !(e.slamT > 0)) {
       if (ally && ad < d.r + ally.def.r + 0.45) {
@@ -427,7 +429,7 @@ function updateEnemies(dt) {
         if (ally.hp <= 0) allyKill(ally);
       } else if (dist < (d.stop || d.r) * (e.big || 1) + (e.elite ? 0.1 : 0) + 0.5 && !hidden) {
         const hp0 = p.hp;
-        hurtPlayer(Math.round(d.dmg * e.dmgM * (e.crit && Math.random() < e.crit ? 2 : 1)), e.x, e.y); e.atk = d.atkCd || (d.boss ? 1.1 : 0.9);
+        hurtPlayer(Math.round(d.dmg * e.dmgM * (e.crit && Math.random() < e.crit ? 2 : 1)), e.x, e.y); e.atk = d.atkCd || (d.boss ? 1.1 : 0.9); e.poseT = 0.2;
         if (d.bite && p.hp < hp0) { p.poisT = Math.max(p.poisT || 0, d.bite.poison); p.poisDps = d.bite.dps * e.dmgM; }
         if (d.hitrun) e.fleeT = d.hitrun; // arpía: tras el zarpazo se aleja
         if (d.drain && p.hp < hp0) { e.hp = Math.min(e.maxHp, e.hp + (hp0 - p.hp) * d.drain); burst(e.x, e.y, 0.6, 5, rgb(220, 30, 40), 1.5, 0.4); }

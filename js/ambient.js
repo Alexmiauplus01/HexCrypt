@@ -36,7 +36,7 @@ const Ambient = {
       if (this.lastA !== null) { let da = p.a - this.lastA; da = Math.atan2(Math.sin(da), Math.cos(da)); shift = -da * VW / (2 * Math.atan(PLANE_LEN)); }
       this.lastA = p.a;
     }
-    const k = (G.cfg && G.cfg.fast) ? 0.5 : 1, R = Math.random;
+    const k = (G.cfg && G.cfg.low) ? 0.2 : (G.cfg && G.cfg.fast) ? 0.5 : 1, R = Math.random;
     const add = (o) => this.parts.push(o);
     if (this.kind === 'spores') {
       while (this.parts.filter(q => q.k === 'spore').length < 12 * k) add({ k: 'spore', x: R() * VW, y: VH * rand(0.2, 0.85), vx: 0, vy: 0, seed: R() * 10, life: 1e9, t: rand(0, 6) });
@@ -171,10 +171,10 @@ const Ambient = {
     }
   },
   frostBurst() { // novas de hielo: copos que salen del centro y caen (receta "snow")
-    for (let i = 0; i < 46; i++) { const a = rand(0, TAU), s = rand(40, 160); this.parts.push({ k: 'flake', d: Math.random() < 0.5 ? 0 : Math.random() < 0.7 ? 1 : 2, x: VW / 2 + Math.cos(a) * 20, y: VH * 0.55 + Math.sin(a) * 12, vx0: Math.cos(a) * s, vy: Math.sin(a) * s * 0.5 + 20, sw: rand(0, 6), amp: 6, life: rand(0.8, 1.4), t: 0, c: 2 }); }
+    for (let i = 0, n = G.cfg && G.cfg.low ? 12 : 46; i < n; i++) { const a = rand(0, TAU), s = rand(40, 160); this.parts.push({ k: 'flake', d: Math.random() < 0.5 ? 0 : Math.random() < 0.7 ? 1 : 2, x: VW / 2 + Math.cos(a) * 20, y: VH * 0.55 + Math.sin(a) * 12, vx0: Math.cos(a) * s, vy: Math.sin(a) * s * 0.5 + 20, sw: rand(0, 6), amp: 6, life: rand(0.8, 1.4), t: 0, c: 2 }); }
   },
   bubbleBurst() { // nubes de plaga y ácido: burbujas verdes que suben (receta "bubbles")
-    for (let i = 0; i < 22; i++) this.parts.push({ k: 'bub', tox: true, x: VW / 2 + rand(-VW * 0.35, VW * 0.35), y: VH + rand(0, 30), r: Math.random() < 0.5 ? 1 : 2, vy: -rand(40, 80), sw: rand(0, 6), life: 3, t: 0, pop: VH * rand(0.3, 0.7) });
+    for (let i = 0, n = G.cfg && G.cfg.low ? 6 : 22; i < n; i++) this.parts.push({ k: 'bub', tox: true, x: VW / 2 + rand(-VW * 0.35, VW * 0.35), y: VH + rand(0, 30), r: Math.random() < 0.5 ? 1 : 2, vy: -rand(40, 80), sw: rand(0, 6), life: 3, t: 0, pop: VH * rand(0.3, 0.7) });
   },
   sparkleBurst(cx = VW / 2, cy = VH / 2) { // destello dorado (receta "sparkle", rampa cálida)
     for (let i = 0; i < 28; i++) { const a = rand(0, TAU), s = rand(30, 110); this.fx.push({ k: 'mote', x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 40, t: 0, life: rand(0.5, 1), c: [AP.warm[1], AP.warm[3]] }); }
@@ -184,7 +184,7 @@ const Ambient = {
 // ascuas reales: suben de las antorchas de pared y los braseros cercanos (receta "embers": chispas que se enfrían)
 function fireEmbers(dt) {
   if (!G.lv || !G.p) return;
-  const p = G.p, k = (G.cfg && G.cfg.fast) ? 0.5 : 1;
+  const p = G.p, k = (G.cfg && G.cfg.low) ? 0.2 : (G.cfg && G.cfg.fast) ? 0.5 : 1;
   for (const l of G.lv.lights) {
     if (!l.c || l.c[0] !== 0.95 || l.c[1] !== 0.55) continue; // solo fuego (antorchas y braseros)
     const d = Math.hypot(l.x - p.x, l.y - p.y); if (d > 9) continue;

@@ -96,6 +96,7 @@ class UI {
       else if (t.big) { this.text(cx, ty, t.text, C.goldL, { align: 'center', grad: GOLD_GRAD, shadow: 'outline' }); ty += 12; }
       else { this.text(cx, ty, t.text, C.ink, { align: 'center', shadow: 'outline' }); ty += 11; }
     }
+    if (typeof drawTip === 'function') drawTip(this); // pista de primeros pasos
     this.darken(BOX_MAP.x, BOX_MAP.y, BOX_MAP.w, BOX_MAP.h, 0.45);
     const logA = logShown(G); if (logA.vis > 0) this.darken(BOX_LOG.x, BOX_LOG.y, BOX_LOG.w, BOX_LOG.h, 0.5 * logA.vis);
     this.darken(BOX_STAT.x, BOX_STAT.y, BOX_STAT.w, BOX_STAT.h, 0.5);
@@ -258,7 +259,7 @@ class UI {
       ['toggle', 'SONIDO', o.muted ? 'NO' : 'SÍ', 'mute'],
       ['toggle', 'MÚSICA', o.music === false ? 'NO' : 'SÍ', 'music'],
       ['toggle', 'FOTOGRAMAS', `${o.fps} FPS`, 'fps'],
-      ['toggle', 'CALIDAD', o.fast ? 'RÁPIDA' : 'ALTA', 'quality'],
+      ['toggle', 'CALIDAD', o.low ? 'BAJA' : o.fast ? 'RÁPIDA' : 'ALTA', 'quality'],
       ['toggle', 'FILTRO CRT', o.crt ? 'SÍ' : 'NO', 'crt'],
       ['toggle', 'EFECTOS DE AMBIENTE', o.ambient === false ? 'NO' : 'SÍ', 'ambient'],
       ['toggle', 'SACUDIDAS', o.noShake ? 'NO' : 'SÍ', 'shake'],
@@ -788,6 +789,17 @@ class UI {
     this.text(cx, 64, s.name.toUpperCase(), C.dim, { align: 'center' });
     this.statRows(cx, 78, [['BOTÍN PERDIDO', s.lost], ['ORO A SALVO', s.bank], ['NIVEL', s.lvl], ['ABATIDOS', s.kills], ['TIEMPO', s.time]]);
     if (((G.time * 2) | 0) & 1) this.text(cx, 176, G.touchMode ? 'TOCA PARA RENACER' : 'HAZ CLIC PARA RENACER', C.goldL, { align: 'center', shadow: 'outline' });
+    this.fbNudge(G, 204);
+  }
+  // al acabar una de las dos primeras partidas o mazmorras (muerte o huida), una invitación discreta a dar opinión;
+  // deja de salir en cuanto se abre el formulario (G.cfg.fbDone)
+  fbNudge(G, y) {
+    if (!G.fbAsk) return;
+    const cx = VX + VW / 2, en = typeof LANG !== 'undefined' && LANG === 'en';
+    const t = en ? 'GIVE FEEDBACK (1 MIN)' : 'DAR OPINIÓN (1 MIN)', w = textWidth(t) + 16, x = Math.round(cx - w / 2), hot = this.hit(x, y + 10, w, 14);
+    this.text(cx, y, en ? 'WHAT DO YOU THINK OF HEXCRYPT SO FAR?' : '¿QUÉ TE ESTÁ PARECIENDO HEXCRYPT?', C.dim, { align: 'center', shadow: 'outline' });
+    this.panel(x, y + 10, w, 14, hot); this.text(cx, y + 14, t, hot ? C.goldL : C.gold, { align: 'center', shadow: false });
+    this.hot.push({ x, y: y + 10, w, h: 14, id: 'fb' });
   }
   statRows(cx, y, rows) {
     this.panel(cx - 100, y, 200, rows.length * 12 + 10);
@@ -848,6 +860,7 @@ class UI {
     this.text(cx, 50, s.name.toUpperCase(), C.dim, { align: 'center' });
     this.statRows(cx, 62, [['BOTÍN', s.loot], ['ORO DE LA PARTIDA', s.bank], ['NIVEL', s.lvl], ['ABATIDOS', s.kills], ['TIEMPO', s.time]]);
     this.buttons(cx, 142, ['SIGUIENTE MAZMORRA (MÁS DIFÍCIL)', 'MODO PESADILLA (DOBLE ORO)', 'RETIRARSE CON EL ORO']);
+    this.fbNudge(G, 214);
   }
 
   // Diario: libro antiguo abierto, dos páginas de pergamino; lo resuelto aparece tachado

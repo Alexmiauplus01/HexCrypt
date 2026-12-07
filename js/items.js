@@ -211,6 +211,7 @@ function setCrit() { return setCount('vacio') >= 2 ? 0.1 : 0; }
 
 // ---------------------------------------------------------------- recoger y cambiar
 function takeItem(it) {
+  if (typeof tipEvent === 'function') tipEvent('loot');
   const kind = it.kind, free = SLOTS.find(s => SLOT_KIND[s] === kind && !G.equip[s]);
   if (free) { equipItem(free, it); return true; }
   // hueco ocupado: se pausa y se pregunta
