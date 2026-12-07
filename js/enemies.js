@@ -467,6 +467,12 @@ function updateEnemies(dt) {
 }
 
 function bossAI(e, dt, dx, dy, dist) {
+  // pose de ataque del jefe (si tiene assets/pixellab/boss_<id>_atk.png): al disparar, invocar o echar el aliento
+  const s0 = e.shoot, r0 = e.ring, m0 = e.summon, b0 = e.breath, k0 = e.blinkCd;
+  bossAI1(e, dt, dx, dy, dist);
+  if (e.shoot > s0 || (e.def.ai !== 'eye' && e.ring > r0) || e.summon > m0 || e.breath > b0 || e.blinkCd > k0 || e.breathT > 0) e.poseT = Math.max(e.poseT || 0, 0.45);
+}
+function bossAI1(e, dt, dx, dy, dist) {
   const rage = e.hp < e.maxHp * 0.5, ai = e.def.ai;
   if (ai) return bossAI2(e, dt, dx, dy, rage, ai);
   e.shoot -= dt; e.ring -= dt;

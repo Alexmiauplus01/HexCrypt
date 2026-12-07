@@ -535,7 +535,12 @@ function loadAssets() {
     if (SPR.enemy_bat && !SPR.enemy_vampbat) SPR.vampbat = SPR.bat.map(s => tintSprite(s, [1.5, 0.45, 0.5], false));
     if (SPR.enemy_wraith && !SPR.enemy_malevolent) SPR.malevolent = SPR.wraith.map(s => tintSprite(s, [1.6, 0.35, 0.45], true));
     // jefes de Pixellab (si existen) en lugar de los dibujados por código
-    for (const id of ['lich', 'queen', 'voidlord', 'boss', 'lilith', 'cthulhu', 'dragon', 'cowking']) if (SPR['boss_' + id]) SPR[id] = [SPR['boss_' + id], SPR['boss_' + id]];
+    for (const id of ['lich', 'queen', 'voidlord', 'boss', 'lilith', 'cthulhu', 'dragon', 'cowking']) if (SPR['boss_' + id]) {
+      const b = SPR['boss_' + id], a = SPR['boss_' + id + '_atk'];
+      SPR[id] = [b, b];
+      // pose de ataque del jefe: mismo lienzo y escala (o más alto por arriba); sin recortar, como el normal
+      if (a && a.px) SPR[id + 'Atk'] = Object.assign({}, a, { k: Math.max(0.8, Math.min(1.4, a.h / b.h)) });
+    }
     // PNJ de Pixellab (si existen) en lugar de los provisionales dibujados por código
     for (const [k, n] of [['merchant', 'npc_merchant'], ['smith', 'npc_smith'], ['mentor', 'npc_mentor'], ['anvil', 'npc_anvil']]) if (SPR[n]) SPR[k] = k === 'anvil' ? [SPR[n]] : [SPR[n], SPR[n], SPR[n], SPR[n]];
     // mano de perfil de cada clase (Pixellab / Sprite Fusion): la empuñadura atraviesa el puño y el pomo asoma bajo él;
